@@ -5,6 +5,11 @@
 const uint8_t trustedTransmitter[] = {0x58, 0xE6, 0xC5, 0x14, 0xE1, 0x40};
 const uint8_t receiverMac[] = {0xD0, 0xEF, 0x76, 0x47, 0xD6, 0x34};
 
+// Center calibration values tuned from the millivolt joystick data
+const uint32_t CENTER_X = 1580;
+const uint32_t CENTER_Y = 1760;
+const uint32_t DEADZONE = 200;
+
 enum AdKeyEventType : uint8_t {
   ADKEY_NONE = 0,
   ADKEY_SINGLE_CLICK,
@@ -62,10 +67,32 @@ void onDataRecv(const esp_now_recv_info *info, const uint8_t *data, int len) {
       return;
     }
 
+    String direction = "Center";
+
+    if (controlData.xVal < CENTER_X - DEADZONE && controlData.yVal < CENTER_Y - DEADZONE) {
+      direction = "Up-Left";
+    } else if (controlData.xVal < CENTER_X - DEADZONE && controlData.yVal > CENTER_Y + DEADZONE) {
+      direction = "Down-Left";
+    } else if (controlData.xVal > CENTER_X + DEADZONE && controlData.yVal < CENTER_Y - DEADZONE) {
+      direction = "Up-Right";
+    } else if (controlData.xVal > CENTER_X + DEADZONE && controlData.yVal > CENTER_Y + DEADZONE) {
+      direction = "Down-Right";
+    } else if (controlData.xVal < CENTER_X - DEADZONE) {
+      direction = "Left";
+    } else if (controlData.xVal > CENTER_X + DEADZONE) {
+      direction = "Right";
+    } else if (controlData.yVal < CENTER_Y - DEADZONE) {
+      direction = "Up";
+    } else if (controlData.yVal > CENTER_Y + DEADZONE) {
+      direction = "Down";
+    }
+
     Serial.print("Joystick - X: ");
     Serial.print(controlData.xVal);
     Serial.print("  Y: ");
     Serial.print(controlData.yVal);
+    Serial.print(" | Direction: ");
+    Serial.print(direction); 
     Serial.print("  | Joy Button: ");
     Serial.print(controlData.buttonPressed ? "PRESSED" : "released");
 
